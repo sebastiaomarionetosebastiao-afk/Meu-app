@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">Wallpaper World</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_categories">Categorias</string>
+    <string name="nav_search">Pesquisa</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_profile">Perfil</string>
+
+    <string name="auth_title">Wallpaper World</string>
+    <string name="auth_subtitle">Descobre e descarrega wallpapers em HD e 4K de anime, filmes, séries, jogos e muito mais.</string>
+    <string name="auth_sign_in_google">Entrar com Google</string>
+    <string name="auth_signing_in">A iniciar sessão…</string>
+
+    <string name="search_hint">Pesquisar anime, filme, série, personagem…</string>
+    <string name="section_featured">Em Destaque</string>
+    <string name="section_popular">Populares</string>
+    <string name="section_recent">Recentes</string>
+    <string name="section_most_downloaded">Mais Descarregados</string>
+    <string name="section_categories">Categorias</string>
+    <string name="section_related">Wallpapers Relacionados</string>
+
+    <string name="action_download">DOWNLOAD</string>
+    <string name="action_continue">CONTINUAR</string>
+    <string name="action_download_wallpaper">DESCARREGAR WALLPAPER</string>
+    <string name="action_return_to_app">Voltar à aplicação</string>
+    <string name="action_add_favorite">Favorito</string>
+    <string name="action_remove_favorite">Guardado</string>
+    <string name="action_open_admin">Painel de Administração</string>
+    <string name="action_sign_out">Terminar Sessão</string>
+
+    <string name="ad_default_message">Antes de descarregar, apoie a nossa plataforma através da publicidade.</string>
+    <string name="ad_gate_title">Apoie o Wallpaper World</string>
+    <string name="ad_gate_hint">Ao clicar em CONTINUAR, o link de publicidade será aberto no navegador. Depois de regressar, poderá descarregar o wallpaper em qualidade original.</string>
+    <string name="ad_returned_hint">Obrigado pelo apoio! O botão de download original está disponível abaixo.</string>
+    <string name="ad_open_error">Não foi possível abrir o link de publicidade.</string>
+
+    <string name="download_started">Download iniciado! A guardar em Pictures/WallpaperWorld…</string>
+    <string name="download_success">Wallpaper guardado na galeria em qualidade original!</string>
+    <string name="download_error">Erro ao descarregar a imagem. Tente novamente.</string>
+
+    <string name="empty_favorites_title">Sem favoritos ainda</string>
+    <string name="empty_favorites_desc">Guarde os seus wallpapers preferidos tocando no ícone de coração.</string>
+    <string name="empty_search_title">Nenhum resultado encontrado</string>
+    <string name="empty_search_desc">Tente pesquisar por outro nome, categoria ou resolução.</string>
+    <string name="empty_catalog_title">Catálogo vazio</string>
+    <string name="empty_catalog_desc">O administrador pode adicionar novos wallpapers HD e 4K no painel.</string>
+
+    <string name="admin_title">Administração</string>
+    <string name="admin_tab_wallpapers">Wallpapers</string>
+    <string name="admin_tab_categories">Categorias</string>
+    <string name="admin_tab_stats">Estatísticas</string>
+    <string name="admin_tab_config">Publicidade</string>
+    <string name="admin_access_denied">Acesso restrito apenas a administradores autorizados.</string>
+</resources>

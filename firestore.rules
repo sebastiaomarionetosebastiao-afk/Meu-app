@@ -1,0 +1,239 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'sebastiaomarionetosebastiao@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidImageUrl(url) {
+      return url is string &&
+             url.size() >= 5 &&
+             url.size() <= 1500 &&
+             (url.matches('^https://.*') || url.matches('^bundled:[a-z0-9_]+$') || url.matches('^file://.*'));
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string &&
+             url.size() >= 10 &&
+             url.size() <= 500 &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 200)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 1000)) &&
+             data.totalDownloads is int && data.totalDownloads >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFavorite(data) {
+      return data.wallpaperId is string && isValidId(data.wallpaperId) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             isValidImageUrl(data.imageUrl) &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+             data.resolution is string && data.resolution.size() >= 2 && data.resolution.size() <= 40 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+             data.description is string && data.description.size() <= 200 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+             data.accentColorHex is string && data.accentColorHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWallpaper(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.categoryId is string && isValidId(data.categoryId) &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+             isValidImageUrl(data.imageUrl) &&
+             data.resolution is string && data.resolution.size() >= 2 && data.resolution.size() <= 40 &&
+             data.tags is list && data.tags.size() <= 12 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40)) &&
+             data.downloadCount is int && data.downloadCount >= 0 &&
+             data.favoriteCount is int && data.favoriteCount >= 0 &&
+             data.featured is bool &&
+             data.active is bool &&
+             data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppConfig(data) {
+      return isValidHttpUrl(data.adUrl) &&
+             data.adMessage is string && data.adMessage.size() >= 5 && data.adMessage.size() <= 300 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDownloadEvent(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.wallpaperId is string && isValidId(data.wallpaperId) &&
+             data.wallpaperTitle is string && data.wallpaperTitle.size() >= 1 && data.wallpaperTitle.size() <= 100 &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+             data.resolution is string && data.resolution.size() >= 2 && data.resolution.size() <= 40 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- COLLECTIONS ---
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().totalDownloads == 0 &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'totalDownloads', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'totalDownloads', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['totalDownloads', 'updatedAt']) &&
+                          incoming().totalDownloads == existing().totalDownloads + 1)
+                       );
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /favorites/{wallpaperId} {
+        allow get: if isValidId(userId) && isValidId(wallpaperId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) &&
+                         isValidId(wallpaperId) &&
+                         isOwner(userId) &&
+                         incoming().wallpaperId == wallpaperId &&
+                         incoming().keys().hasAll(['wallpaperId', 'title', 'imageUrl', 'categoryName', 'resolution', 'createdAt']) &&
+                         incoming().keys().hasOnly(['wallpaperId', 'title', 'imageUrl', 'categoryName', 'resolution', 'createdAt']) &&
+                         isValidFavorite(incoming());
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(wallpaperId) && isOwner(userId);
+      }
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(categoryId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['name', 'description', 'iconKey', 'accentColorHex', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'iconKey', 'accentColorHex', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidCategory(incoming());
+      allow update: if isValidId(categoryId) &&
+                       isValidCategory(incoming()) &&
+                       isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'iconKey', 'accentColorHex', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /wallpapers/{wallpaperId} {
+      allow get: if isValidId(wallpaperId) && isSignedIn() && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isBootstrappedAdmin());
+      allow create: if isValidId(wallpaperId) &&
+                       isAdmin() &&
+                       incoming().uploadedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'description', 'categoryId', 'categoryName', 'imageUrl', 'resolution', 'tags', 'downloadCount', 'favoriteCount', 'featured', 'active', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'categoryId', 'categoryName', 'imageUrl', 'resolution', 'tags', 'downloadCount', 'favoriteCount', 'featured', 'active', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       isValidWallpaper(incoming());
+      allow update: if isValidId(wallpaperId) &&
+                       isSignedIn() &&
+                       isValidWallpaper(incoming()) &&
+                       incoming().uploadedBy == existing().uploadedBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'categoryId', 'categoryName', 'imageUrl', 'resolution', 'tags', 'featured', 'active', 'downloadCount', 'favoriteCount', 'updatedAt'])) ||
+                         (existing().active == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount', 'updatedAt']) &&
+                          incoming().downloadCount == existing().downloadCount + 1) ||
+                         (existing().active == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['favoriteCount', 'updatedAt']) &&
+                          (incoming().favoriteCount == existing().favoriteCount + 1 ||
+                           (existing().favoriteCount > 0 && incoming().favoriteCount == existing().favoriteCount - 1)))
+                       );
+      allow delete: if isValidId(wallpaperId) && isAdmin();
+    }
+
+    match /config/{configId} {
+      allow get: if configId == 'app' && isSignedIn();
+      allow list: if false;
+      allow create: if configId == 'app' &&
+                       isAdmin() &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['adUrl', 'adMessage', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['adUrl', 'adMessage', 'updatedBy', 'updatedAt']) &&
+                       isValidAppConfig(incoming());
+      allow update: if configId == 'app' &&
+                       isValidAppConfig(incoming()) &&
+                       isAdmin() &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['adUrl', 'adMessage', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /download_events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(eventId) &&
+                       isSignedIn() &&
+                       incoming().keys().hasAll(['userId', 'wallpaperId', 'wallpaperTitle', 'categoryName', 'resolution', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'wallpaperId', 'wallpaperTitle', 'categoryName', 'resolution', 'createdAt']) &&
+                       isValidDownloadEvent(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

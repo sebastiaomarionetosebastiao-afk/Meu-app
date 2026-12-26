@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do utilizador autenticado com Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do Firebase Auth do utilizador." },
+        "displayName": { "type": "string", "description": "Nome exibido do utilizador." },
+        "email": { "type": "string", "description": "Email do utilizador (apenas visível ao próprio e ao admin)." },
+        "photoUrl": { "type": "string", "description": "URL da foto de perfil." },
+        "totalDownloads": { "type": "integer", "description": "Total de downloads feitos pelo utilizador." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "totalDownloads", "createdAt", "updatedAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "Wallpaper guardado nos favoritos de um utilizador.",
+      "type": "object",
+      "properties": {
+        "wallpaperId": { "type": "string", "description": "ID do documento de wallpaper." },
+        "title": { "type": "string", "description": "Nome do wallpaper." },
+        "imageUrl": { "type": "string", "description": "URL ou referência do ficheiro de imagem." },
+        "categoryName": { "type": "string", "description": "Categoria do wallpaper." },
+        "resolution": { "type": "string", "description": "Resolução da imagem (ex: 4K, HD)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["wallpaperId", "title", "imageUrl", "categoryName", "resolution", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Categoria de wallpapers gerida pelo administrador.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome da categoria." },
+        "description": { "type": "string", "description": "Descrição curta da categoria." },
+        "iconKey": { "type": "string", "description": "Identificador do ícone Material." },
+        "accentColorHex": { "type": "string", "description": "Cor de destaque em hexadecimal (#RRGGBB)." },
+        "sortOrder": { "type": "integer", "description": "Ordem de exibição." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "description", "iconKey", "accentColorHex", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Wallpaper": {
+      "title": "Wallpaper",
+      "description": "Wallpaper em HD ou 4K disponível no catálogo.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Título do wallpaper." },
+        "description": { "type": "string", "description": "Descrição detalhada." },
+        "categoryId": { "type": "string", "description": "ID da categoria associada." },
+        "categoryName": { "type": "string", "description": "Nome da categoria associada." },
+        "imageUrl": { "type": "string", "description": "URL real HTTPS, ficheiro local ou bundled:<nome>." },
+        "resolution": { "type": "string", "description": "Resolução (HD ou 4K)." },
+        "tags": { "type": "array", "description": "Etiquetas pesquisáveis (anime, filme, série, personagem...)." },
+        "downloadCount": { "type": "integer", "description": "Contador total de downloads." },
+        "favoriteCount": { "type": "integer", "description": "Contador total de favoritos." },
+        "featured": { "type": "boolean", "description": "Se aparece no banner de destaque." },
+        "active": { "type": "boolean", "description": "Se está visível publicamente." },
+        "uploadedBy": { "type": "string", "description": "UID do administrador que adicionou." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "description", "categoryId", "categoryName", "imageUrl", "resolution", "tags", "downloadCount", "favoriteCount", "featured", "active", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Configuração global da aplicação, incluindo link de publicidade.",
+      "type": "object",
+      "properties": {
+        "adUrl": { "type": "string", "description": "URL de publicidade aberto antes do download." },
+        "adMessage": { "type": "string", "description": "Mensagem exibida na página intermediária de publicidade." },
+        "updatedBy": { "type": "string", "description": "UID do administrador que atualizou." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["adUrl", "adMessage", "updatedBy", "updatedAt"]
+    },
+    "DownloadEvent": {
+      "title": "DownloadEvent",
+      "description": "Registo imutável de download concluído por um utilizador.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do utilizador." },
+        "wallpaperId": { "type": "string", "description": "ID do wallpaper." },
+        "wallpaperTitle": { "type": "string", "description": "Título do wallpaper." },
+        "categoryName": { "type": "string", "description": "Categoria." },
+        "resolution": { "type": "string", "description": "Resolução descarregada." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "wallpaperId", "wallpaperTitle", "categoryName", "resolution", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Registo de UIDs de administradores adicionais.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Email do administrador." },
+        "grantedAt": { "type": "string", "format": "date-time", "description": "Escrito com FieldValue.serverTimestamp()." }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado de cada utilizador."
+    },
+    "/users/{userId}/favorites/{wallpaperId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "Favoritos persistentes isolados por utilizador."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Catálogo de categorias de wallpapers."
+    },
+    "/wallpapers/{wallpaperId}": {
+      "schema": { "$ref": "#/entities/Wallpaper" },
+      "description": "Catálogo principal de wallpapers HD e 4K."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Configuração global (documento 'app' com link de publicidade)."
+    },
+    "/download_events/{eventId}": {
+      "schema": { "$ref": "#/entities/DownloadEvent" },
+      "description": "Histórico e estatísticas de downloads."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Registo de administradores."
+    }
+  }
+}
